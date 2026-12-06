@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POSSESSION // Goth Robot Girl 3D Combat</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 3D WebGL Scene -->
+  <canvas id="game-canvas" aria-label="Goth Robot Girl 3D Possession Combat Arena"></canvas>
+
+  <!-- Breathing Pitch-Black Possession Aura & 1P Glasses Rim Overlay -->
+  <canvas id="possession-canvas" aria-hidden="true"></canvas>
+
+  <!-- Screen-Space Projected Enemy HP Bars & Floating Damage Numbers -->
+  <div id="world-overlay" aria-hidden="true"></div>
+
+  <!-- Minimal Dynamic Crosshair (1P / 3P) -->
+  <div id="crosshair" class="crosshair mode-3p" aria-hidden="true">
+    <span class="ch-ring"></span>
+    <span class="ch-dot"></span>
+    <span class="ch-tick ch-l"></span>
+    <span class="ch-tick ch-r"></span>
+  </div>
+
+  <!-- Top-Left Status HUD -->
+  <header id="hud-top-left" class="hud-panel">
+    <div class="status-row">
+      <button id="btn-possession" class="status-badge possessed" type="button" title="Toggle Possession Aura & Eyes [E]">
+        <span class="pulse-dot"></span>
+        <span id="possession-label">POSSESSED // CONTROLLED</span>
+      </button>
+      <button id="btn-camera" class="mode-badge" type="button" title="Toggle 1P / 3P Camera [V]">
+        <span id="camera-label">3P ACTION</span>
+      </button>
+    </div>
+    <div class="vital-wrap">
+      <div class="vital-meta">
+        <span class="vital-name">SYNC INTEGRITY</span>
+        <span id="player-hp-text" class="vital-val">100%</span>
+      </div>
+      <div class="vital-track">
+        <div id="player-hp-fill" class="vital-fill" style="width: 100%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Top-Right Combo Counter & KO Tally -->
+  <aside id="hud-top-right" class="hud-panel">
+    <div class="ko-row">
+      <span class="ko-tag">MECH K.O.</span>
+      <span id="ko-count" class="ko-value">00</span>
+    </div>
+    <div id="combo-box" class="combo-box idle">
+      <div class="combo-main">
+        <span class="combo-x">x</span>
+        <span id="combo-count" class="combo-num">0</span>
+        <span class="combo-word">COMBO</span>
+      </div>
+      <div id="combo-move" class="combo-move">READY</div>
+      <div class="combo-sub">
+        <span id="combo-dmg">0 DMG</span>
+      </div>
+      <div class="combo-timer-track">
+        <div id="combo-timer-fill" class="combo-timer-fill"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Subtle Wave / Status Banner -->
+  <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+
+  <!-- Subtle Camera Lock Hint (fades after interaction) -->
+  <div id="lock-hint" class="lock-hint">Click arena to lock look &amp; punch &bull; Right-drag to orbit &bull; ESC to unlock</div>
+
+  <!-- Bottom-Center Compact Clickable Control Bar -->
+  <nav id="hud-controls" class="control-bar" aria-label="Game Controls">
+    <button class="ctrl-pill" data-action="move" type="button"><kbd>WASD</kbd><span>Move</span></button>
+    <button class="ctrl-pill primary" data-action="punch" type="button"><kbd>LMB / J</kbd><span>Punch Combo</span></button>
+    <button class="ctrl-pill" data-action="camera" type="button"><kbd>V</kbd><span>1P/3P View</span></button>
+    <button class="ctrl-pill active" data-action="possess" type="button"><kbd>E</kbd><span>Possession</span></button>
+    <button class="ctrl-pill" data-action="face" type="button"><kbd>C</kbd><span>Inspect Face</span></button>
+    <button class="ctrl-pill" data-action="dash" type="button"><kbd>Shift</kbd><span>Dash</span></button>
+    <button class="ctrl-pill" data-action="respawn" type="button"><kbd>R</kbd><span>Respawn</span></button>
+    <button class="ctrl-pill" data-action="mute" type="button"><kbd>M</kbd><span id="mute-label">Audio</span></button>
+  </nav>
+
+  <!-- Minimal Loading Badge -->
+  <div id="loading-badge" class="loading-badge">
+    <span class="loading-spinner"></span>
+    <span id="loading-text">LINKING NEURAL CHASSIS...</span>
+  </div>
+
+  <!-- Offline Three.js 0.187 + GLTFLoader Bundle -->
+  <script defer src="vendor/three-gltf.bundle.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

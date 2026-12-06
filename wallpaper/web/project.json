@@ -1,0 +1,119 @@
+{
+  "contentrating": "Everyone",
+  "description": "Interactive 3D anime live wallpaper featuring Goth Robot Girl seated gracefully on a sunlit lakeside meadow beneath towering Makoto Shinkai summer clouds (Blue Sky / 青空), spinning wind turbines, rippling mirror water, swaying grass, floating fireflies, mouse parallax, head tracking, and subtle audio reactivity.",
+  "file": "index.html",
+  "general": {
+    "properties": {
+      "schemecolor": {
+        "order": 0,
+        "text": "ui_browse_properties_scheme_color",
+        "type": "color",
+        "value": "0.086 0.365 0.827"
+      },
+      "wind_strength": {
+        "order": 1,
+        "text": "Summer Breeze Strength",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 200,
+        "editable": true
+      },
+      "mouse_parallax": {
+        "order": 2,
+        "text": "Mouse Depth Parallax",
+        "type": "slider",
+        "value": 70,
+        "min": 0,
+        "max": 150,
+        "editable": true
+      },
+      "head_tracking": {
+        "order": 3,
+        "text": "Character Cursor Look",
+        "type": "bool",
+        "value": true
+      },
+      "audio_reactive": {
+        "order": 4,
+        "text": "Audio Reactive Sparkles & Breeze",
+        "type": "bool",
+        "value": true
+      },
+      "sparkle_density": {
+        "order": 5,
+        "text": "Firefly & Petal Density",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 200,
+        "editable": true
+      },
+      "turbine_speed": {
+        "order": 6,
+        "text": "Wind Turbine Speed",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 250,
+        "editable": true
+      },
+      "sunbeam_intensity": {
+        "order": 7,
+        "text": "Top-Left Sunbeam Glow",
+        "type": "slider",
+        "value": 100,
+        "min": 0,
+        "max": 180,
+        "editable": true
+      },
+      "character_scale": {
+        "order": 8,
+        "text": "Character Scale (%)",
+        "type": "slider",
+        "value": 100,
+        "min": 80,
+        "max": 125,
+        "editable": true
+      },
+      "quality_preset": {
+        "order": 9,
+        "text": "Render Quality (Intel Iris Xe Tuned)",
+        "type": "combo",
+        "value": "balanced",
+        "options": [
+          {
+            "value": "high",
+            "label": "High (Native DPR up to 1.5x, 60 FPS)"
+          },
+          {
+            "value": "balanced",
+            "label": "Balanced (Recommended for Iris Xe)"
+          },
+          {
+            "value": "saver",
+            "label": "Power Saver (30 FPS)"
+          }
+        ]
+      },
+      "show_clock": {
+        "order": 10,
+        "text": "Minimal Top-Left Clock",
+        "type": "bool",
+        "value": false
+      }
+    },
+    "supportsaudioprocessing": true
+  },
+  "preview": "preview.jpg",
+  "tags": [
+    "Anime",
+    "Landscape",
+    "Nature",
+    "Relaxing",
+    "Sci-Fi"
+  ],
+  "title": "Goth Robot Girl - Blue Sky (青空)",
+  "type": "web",
+  "version": 1
+}

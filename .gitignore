@@ -1,0 +1,38 @@
+# Blender backup files
+*.blend1
+*.blend2
+
+# Python bytecode & cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Logs, temporary & OS files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets / local environment files
+.env
+.env.*
+
+# Downloaded third-party YouTube / Steam Workshop reference media (excluded from repo)
+wallpaper/ref/
+
+# Temporary turnaround generation prompts & logs
+turnaround/_codex_*
+turnaround/_author_*
+
+# Intermediate per-frame render scratch directories (composite contact sheets are kept)
+output/_frames/
+game/blender/_qa_frames/
+wallpaper/blender/_anim_*.png
+wallpaper/blender/_seated_closeup_qa.png
+
+# Ad-hoc QA scratch scripts or folders
+_qa_*/
+qa_tmp/
+scratch/
