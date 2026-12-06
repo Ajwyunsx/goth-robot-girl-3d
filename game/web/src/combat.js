@@ -126,12 +126,31 @@ export function createCombatController(deps) {
     d: false,
   };
 
+  // Analog virtual joystick input (x: -1 left..+1 right, y: -1 back..+1 forward)
+  const analogMove = { x: 0, y: 0 };
+  const DASH_COOLDOWN_SEC = 0.48;
+
   function setMoveKey(key, down) {
     if (key in keys) keys[key] = !!down;
   }
 
+  function setMoveAnalog(x, y) {
+    const nx = Number(x) || 0;
+    const ny = Number(y) || 0;
+    const mag = Math.hypot(nx, ny);
+    if (mag > 1.0) {
+      analogMove.x = nx / mag;
+      analogMove.y = ny / mag;
+    } else {
+      analogMove.x = nx;
+      analogMove.y = ny;
+    }
+  }
+
   function clearMoveKeys() {
     keys.w = keys.a = keys.s = keys.d = false;
+    analogMove.x = 0;
+    analogMove.y = 0;
   }
 
   function findBestTarget(aimYaw, maxRange = 3.8, maxAngle = 1.45) {
@@ -247,13 +266,13 @@ export function createCombatController(deps) {
 
     let mx = 0;
     let mz = 0;
-    if (keys.w) { mx += fwdX; mz += fwdZ; }
-    if (keys.s) { mx -= fwdX; mz -= fwdZ; }
-    if (keys.d) { mx += rightX; mz += rightZ; }
-    if (keys.a) { mx -= rightX; mz -= rightZ; }
+    const rawFwd = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + analogMove.y;
+    const rawRight = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + analogMove.x;
+    mx = fwdX * rawFwd + rightX * rawRight;
+    mz = fwdZ * rawFwd + rightZ * rawRight;
 
     const len = Math.hypot(mx, mz);
-    if (len > 0.01) {
+    if (len > 0.08) {
       player.dashDir.set(mx / len, 0, mz / len);
     } else {
       player.dashDir.set(fwdX, 0, fwdZ);
@@ -261,7 +280,7 @@ export function createCombatController(deps) {
 
     player.yaw = Math.atan2(-player.dashDir.x, -player.dashDir.z);
     player.dashTimer = 0.20;
-    player.dashCooldown = 0.48;
+    player.dashCooldown = DASH_COOLDOWN_SEC;
     player.invulnTimer = 0.30;
     activeMove = null;
     queuedPunch = false;
@@ -361,6 +380,13 @@ export function createCombatController(deps) {
           overlay.triggerCombatPulse(activeMove.step >= 4 || res.ko ? 1.0 : 0.52);
         }
         sound.playImpact(activeMove.step, res.ko);
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(activeMove.step >= 4 || res.ko ? 32 : 12);
+          }
+        } catch {
+          // Ignore if vibration is unavailable
+        }
 
         if (onHudEvent) {
           onHudEvent('hit', {
@@ -377,7 +403,26 @@ export function createCombatController(deps) {
     }
   }
 
-  function update(dt, time) {
+  function update(dt, time, opts = {}) {
+    // Pause player actions safely during Possession / Release cutscene animation
+    if (opts.cutsceneLocked) {
+      player.invulnTimer = Math.max(player.invulnTimer, 0.5);
+      activeMove = null;
+      queuedPunch = false;
+      hitStopTimer = 0;
+      if (player.moving) {
+        player.moving = false;
+        character.playClip('Combat_Idle', { fade: 0.14 });
+      }
+      if (player.pos.y > 0) {
+        player.pos.y = Math.max(0, player.pos.y - dt * 6.0);
+        player.velY = 0;
+      }
+      character.container.position.copy(player.pos);
+      character.container.rotation.y = player.yaw;
+      return { hitStopped: false, cutsceneLocked: true };
+    }
+
     // Hit-stop micro-freeze (freezes character & enemy physics briefly for visceral anime impact!)
     if (hitStopTimer > 0) {
       hitStopTimer = Math.max(0, hitStopTimer - dt);
@@ -415,23 +460,23 @@ export function createCombatController(deps) {
       }
     }
 
-    // Movement input relative to camera yaw
+    // Movement input relative to camera yaw (keyboard WASD + mobile analog joystick)
     const camYaw = cameraCtrl.getYaw();
     const fwdX = -Math.sin(camYaw);
     const fwdZ = -Math.cos(camYaw);
     const rightX = Math.cos(camYaw);
     const rightZ = -Math.sin(camYaw);
 
-    let ix = 0;
-    let iz = 0;
-    if (keys.w) { ix += fwdX; iz += fwdZ; }
-    if (keys.s) { ix -= fwdX; iz -= fwdZ; }
-    if (keys.d) { ix += rightX; iz += rightZ; }
-    if (keys.a) { ix -= rightX; iz -= rightZ; }
-    const inputLen = Math.hypot(ix, iz);
+    const rawFwd = (keys.w ? 1 : 0) - (keys.s ? 1 : 0) + analogMove.y;
+    const rawRight = (keys.d ? 1 : 0) - (keys.a ? 1 : 0) + analogMove.x;
+    let ix = fwdX * rawFwd + rightX * rawRight;
+    let iz = fwdZ * rawFwd + rightZ * rawRight;
+    const rawLen = Math.hypot(ix, iz);
+    const moveThrottle = Math.min(1.0, rawLen);
+    const inputLen = rawLen > 0.08 ? 1.0 : 0.0;
     if (inputLen > 0.01) {
-      ix /= inputLen;
-      iz /= inputLen;
+      ix /= rawLen;
+      iz /= rawLen;
       if (cameraCtrl.getMode() === 'face') {
         cameraCtrl.setMode('3p');
       }
@@ -476,8 +521,8 @@ export function createCombatController(deps) {
       }
       player.moving = false;
     } else {
-      // Free movement in combat stance
-      const moveSpeed = overlay.isPossessed() ? 4.85 : 4.35;
+      // Free movement in combat stance (scales smoothly with analog joystick tilt!)
+      const moveSpeed = (overlay.isPossessed() ? 4.85 : 4.35) * Math.max(0.32, moveThrottle);
       if (inputLen > 0.01) {
         player.pos.x += ix * moveSpeed * dt;
         player.pos.z += iz * moveSpeed * dt;
@@ -561,6 +606,7 @@ export function createCombatController(deps) {
   return {
     player,
     setMoveKey,
+    setMoveAnalog,
     clearMoveKeys,
     requestPunch,
     triggerDash,
@@ -569,6 +615,7 @@ export function createCombatController(deps) {
     update,
     resetPlayer,
     setPlayerPose,
+    getDashCooldownRatio: () => THREE.MathUtils.clamp(player.dashCooldown / DASH_COOLDOWN_SEC, 0, 1),
     getComboState: () => ({
       activeStep: activeMove ? activeMove.step : 0,
       lastStep: lastComboStep,

@@ -25,6 +25,10 @@ uniform float uBreath;
 uniform float uPulse;
 uniform float uAspect;
 uniform float uFirstPerson;
+uniform float uSurge;
+uniform float uTunnel;
+uniform float uGlitch;
+uniform float uReleaseFlash;
 
 varying vec2 vUv;
 
@@ -59,10 +63,22 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 uv = vUv;
+  // Subtle horizontal anime neural-override glitch offset during invasion peak
+  if (uGlitch > 0.01) {
+    float bandY = floor(uv.y * 34.0 + floor(uTime * 28.0));
+    float gh = hash21(vec2(bandY, floor(uTime * 24.0)));
+    if (gh > 0.72) {
+      uv.x += (gh - 0.86) * 0.08 * uGlitch;
+    }
+  }
+
   vec2 centered = uv - 0.5;
   // Elliptical viewport distance (0 at center, ~0.707 at corners)
   vec2 ell = centered * vec2(1.0, 1.04);
   float r = length(ell) * 1.42; // 0 center -> ~1.0 corners, ~0.71 mid-edges
+
+  // Normalized aspect vector so ink smoke & embers stay crisp on both mobile portrait and desktop landscape
+  vec2 normScale = uAspect >= 1.0 ? vec2(uAspect, 1.0) : vec2(1.0, 1.0 / max(0.35, uAspect));
 
   // Whisper-subtle 1P dark-violet corner lens sheen (never obscures center!)
   vec3 finalRgb = vec3(0.0);
@@ -74,6 +90,49 @@ void main() {
     finalAlpha = fpEdge * 0.22 * uFirstPerson;
   }
 
+  // Polar angle for organic creeping ink-tendril fingers & radial speedlines
+  float angle = atan(centered.y * normScale.y, centered.x * normScale.x);
+
+  // Radial dark-ink spectral dive tunnel & speedlines during possession sequence
+  if (uTunnel > 0.005 || uSurge > 0.005 || uGlitch > 0.005) {
+    float streakNoise = fbm(vec2(angle * 7.5, r * 2.2 - uTime * 3.8));
+    float streaks = smoothstep(0.36, 0.82, streakNoise);
+    float tunnelMask = smoothstep(0.24 - uSurge * 0.22, 0.92 - uSurge * 0.25, r + streaks * 0.26);
+    float tunnelA = clamp(tunnelMask * (uTunnel * 0.84 + uSurge * 0.62), 0.0, 0.94);
+
+    // Expanding crimson-violet neural shockwave ring at climax (framed around outer half so face stays crystal clear!)
+    float ringPos = 0.36 + (1.0 - uSurge) * 0.92;
+    float shockRing = exp(-pow((r - ringPos) * 11.0, 2.0)) * uSurge * 0.72;
+
+    // Subtle crimson glitch scanline bars (kept edge-weighted so eyes stay crystal sharp!)
+    float scanLine = 0.0;
+    if (uGlitch > 0.01) {
+      float scan = step(0.90, hash21(vec2(floor(uv.y * 54.0), floor(uTime * 30.0))));
+      scanLine = scan * uGlitch * 0.16 * smoothstep(0.22, 0.75, r);
+    }
+
+    vec3 fxRgb = mix(vec3(0.012, 0.005, 0.025), vec3(0.95, 0.08, 0.24), clamp(shockRing + scanLine * 1.4, 0.0, 1.0));
+    float fxA = clamp(tunnelA + shockRing * 0.55 + scanLine, 0.0, 0.94);
+
+    float combinedA = clamp(finalAlpha + fxA * (1.0 - finalAlpha), 0.0, 0.985);
+    if (combinedA > 0.001) {
+      finalRgb = mix(finalRgb, fxRgb, fxA / combinedA);
+      finalAlpha = combinedA;
+    }
+  }
+
+  // Clean mint-white cleansing flash when releasing possession
+  if (uReleaseFlash > 0.005) {
+    float relRing = exp(-pow((r - (1.0 - uReleaseFlash) * 1.25) * 5.0, 2.0));
+    float relA = clamp(uReleaseFlash * 0.42 + relRing * uReleaseFlash * 0.55, 0.0, 0.78);
+    vec3 relCol = vec3(0.68, 1.0, 0.86);
+    float nextA = clamp(finalAlpha + relA * (1.0 - finalAlpha), 0.0, 0.985);
+    if (nextA > 0.001) {
+      finalRgb = mix(finalRgb, relCol, relA / nextA);
+      finalAlpha = nextA;
+    }
+  }
+
   if (uAuraAlpha <= 0.004) {
     if (finalAlpha <= 0.002) discard;
     gl_FragColor = vec4(finalRgb, finalAlpha);
@@ -81,25 +140,22 @@ void main() {
   }
 
   float breath = uBreath; // 0 (exhale trough) .. 1 (inhale peak)
-  float pulse = uPulse;
-
-  // Polar angle for organic creeping ink-tendril fingers reaching inward from border
-  float angle = atan(centered.y * uAspect, centered.x);
+  float pulse = max(uPulse, uSurge * 0.85);
 
   // Two-scale animated fBm ink smoke + angular stretched ink wisps
-  vec2 driftUv = vec2(centered.x * uAspect, centered.y) * 2.8;
+  vec2 driftUv = centered * normScale * 2.8;
   float mist1 = fbm(driftUv + vec2(uTime * 0.14, -uTime * 0.22));
   float mist2 = fbm(vec2(angle * 3.2, r * 3.4 - uTime * 0.32 - breath * 0.35));
 
   // Delicate angular ink-tendril stretch (echoes stretched black ink eyes without harsh spikes!)
   float tendrilNoise = smoothstep(0.32, 0.86, mist2) * 0.55 + smoothstep(0.30, 0.85, mist1) * 0.45;
-  float inkReach = (0.06 + breath * 0.125 + pulse * 0.03) * tendrilNoise;
+  float inkReach = (0.06 + breath * 0.125 + pulse * 0.05) * tendrilNoise;
 
   // Breathing elliptical pitch-black border distance:
   // Exhale trough (breath=0): clean bright center (~64% radius), subtle dark framing at edges
   // Inhale peak (breath=1): velvety pitch-black fog swells unmistakably ~22% further inward!
-  float innerStart = 0.62 - breath * 0.225 - pulse * 0.04;
-  float outerFull  = 1.05 - breath * 0.165 - pulse * 0.025;
+  float innerStart = 0.62 - breath * 0.225 - pulse * 0.055;
+  float outerFull  = 1.05 - breath * 0.165 - pulse * 0.035;
 
   float effectiveR = r + inkReach;
   float darkMask = smoothstep(innerStart, outerFull, effectiveR);
@@ -119,7 +175,7 @@ void main() {
   vec3 crimsonCol = vec3(0.76, 0.04, 0.15);
 
   // Subtle glowing crimson embers & dark-ink motes drifting upward along the darkened border
-  vec2 gridUv = vec2(uv.x * uAspect * 14.0, uv.y * 14.0 - uTime * 0.65);
+  vec2 gridUv = vec2(uv.x * normScale.x * 14.0, uv.y * normScale.y * 14.0 - uTime * 0.65);
   vec2 cell = floor(gridUv);
   vec2 local = fract(gridUv) - 0.5;
   float h = hash21(cell);
@@ -138,7 +194,7 @@ void main() {
 
   float auraA = clamp(inkDensity + crimsonStrength * 0.32 + emberGlow * 0.55, 0.0, 0.985) * uAuraAlpha;
 
-  // Composite aura cleanly over optional 1P lens sheen
+  // Composite aura cleanly over optional 1P lens sheen & transition FX
   vec3 outRgb = mix(finalRgb, auraCol, clamp(auraA / max(0.001, finalAlpha + auraA * (1.0 - finalAlpha)), 0.0, 1.0));
   float outA = clamp(finalAlpha + auraA * (1.0 - finalAlpha), 0.0, 0.985);
 
@@ -163,6 +219,10 @@ export function createPossessionOverlay(canvasEl) {
     uPulse: { value: 0.0 },
     uAspect: { value: window.innerWidth / Math.max(1, window.innerHeight) },
     uFirstPerson: { value: 0.0 },
+    uSurge: { value: 0.0 },
+    uTunnel: { value: 0.0 },
+    uGlitch: { value: 0.0 },
+    uReleaseFlash: { value: 0.0 },
   };
 
   const quadGeo = new THREE.PlaneGeometry(2, 2);
@@ -186,6 +246,7 @@ export function createPossessionOverlay(canvasEl) {
   let combatPulse = 0.0;
   let firstPersonBlend = 0.0;
   let lastBreath = 0.5;
+  let transitionFx = null;
 
   function resize(viewW, viewH) {
     uniforms.uAspect.value = Math.max(1, viewW) / Math.max(1, viewH);
@@ -197,6 +258,18 @@ export function createPossessionOverlay(canvasEl) {
       auraAlpha = possessedTarget ? 1.0 : 0.0;
       uniforms.uAuraAlpha.value = auraAlpha;
     }
+  }
+
+  function setTransitionFx(fx) {
+    transitionFx = fx || null;
+  }
+
+  function clearTransitionFx() {
+    transitionFx = null;
+    uniforms.uSurge.value = 0.0;
+    uniforms.uTunnel.value = 0.0;
+    uniforms.uGlitch.value = 0.0;
+    uniforms.uReleaseFlash.value = 0.0;
   }
 
   function triggerCombatPulse(strength = 0.65) {
@@ -214,10 +287,14 @@ export function createPossessionOverlay(canvasEl) {
   function update(dt, isFirstPerson) {
     auraTime += dt;
 
-    const targetAlpha = possessedTarget ? 1.0 : 0.0;
-    const fadeSpeed = possessedTarget ? 4.8 : 6.2;
-    auraAlpha += (targetAlpha - auraAlpha) * (1.0 - Math.exp(-dt * fadeSpeed));
-    if (Math.abs(auraAlpha - targetAlpha) < 0.002) auraAlpha = targetAlpha;
+    if (transitionFx && typeof transitionFx.auraAlpha === 'number') {
+      auraAlpha = transitionFx.auraAlpha;
+    } else {
+      const targetAlpha = possessedTarget ? 1.0 : 0.0;
+      const fadeSpeed = possessedTarget ? 4.8 : 6.2;
+      auraAlpha += (targetAlpha - auraAlpha) * (1.0 - Math.exp(-dt * fadeSpeed));
+      if (Math.abs(auraAlpha - targetAlpha) < 0.002) auraAlpha = targetAlpha;
+    }
 
     const fpTarget = isFirstPerson ? 1.0 : 0.0;
     firstPersonBlend += (fpTarget - firstPersonBlend) * (1.0 - Math.exp(-dt * 10.0));
@@ -231,11 +308,20 @@ export function createPossessionOverlay(canvasEl) {
     uniforms.uBreath.value = lastBreath;
     uniforms.uPulse.value = combatPulse;
     uniforms.uFirstPerson.value = firstPersonBlend;
+    uniforms.uSurge.value = transitionFx ? (transitionFx.surge || 0) : 0;
+    uniforms.uTunnel.value = transitionFx ? (transitionFx.tunnel || 0) : 0;
+    uniforms.uGlitch.value = transitionFx ? (transitionFx.glitch || 0) : 0;
+    uniforms.uReleaseFlash.value = transitionFx ? (transitionFx.releaseFlash || 0) : 0;
   }
 
   function render(renderer) {
     if (!renderer) return false;
-    if (auraAlpha <= 0.004 && firstPersonBlend <= 0.01) return false;
+    const hasFx =
+      uniforms.uSurge.value > 0.004 ||
+      uniforms.uTunnel.value > 0.004 ||
+      uniforms.uGlitch.value > 0.004 ||
+      uniforms.uReleaseFlash.value > 0.004;
+    if (auraAlpha <= 0.004 && firstPersonBlend <= 0.01 && !hasFx) return false;
     const prevAutoClear = renderer.autoClear;
     renderer.autoClear = false;
     renderer.clearDepth();
@@ -249,6 +335,8 @@ export function createPossessionOverlay(canvasEl) {
     update,
     render,
     setPossessed,
+    setTransitionFx,
+    clearTransitionFx,
     triggerCombatPulse,
     isPossessed: () => possessedTarget,
     getState: () => ({
@@ -258,6 +346,8 @@ export function createPossessionOverlay(canvasEl) {
       breathCycleSeconds: BREATH_PERIOD,
       breathFactor: Number(lastBreath.toFixed(3)),
       combatPulse: Number(combatPulse.toFixed(3)),
+      surge: Number(uniforms.uSurge.value.toFixed(3)),
+      tunnel: Number(uniforms.uTunnel.value.toFixed(3)),
     }),
   };
 }

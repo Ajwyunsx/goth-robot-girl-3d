@@ -265,6 +265,145 @@ export function createSoundEngine() {
     osc.stop(now + 0.2);
   }
 
+  function playPossessionSequence(is1P = false) {
+    if (muted || !ensureContext() || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+
+    // 1. Spectral soul-dive wind whoosh (0.0s -> 1.05s)
+    const wind = ctx.createBufferSource();
+    wind.buffer = noiseBuffer;
+    wind.loop = true;
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.Q.value = 3.2;
+    windFilter.frequency.setValueAtTime(220, now);
+    windFilter.frequency.exponentialRampToValueAtTime(is1P ? 1450 : 980, now + 0.78);
+    windFilter.frequency.exponentialRampToValueAtTime(160, now + 1.25);
+    const windGain = ctx.createGain();
+    windGain.gain.setValueAtTime(0.001, now);
+    windGain.gain.linearRampToValueAtTime(0.28, now + 0.45);
+    windGain.gain.exponentialRampToValueAtTime(0.001, now + 1.30);
+    wind.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(masterGain);
+    wind.start(now);
+    wind.stop(now + 1.35);
+
+    // 2. Host intrusion impact + electric neural crackle (t = 0.82s)
+    const tHit = now + (is1P ? 0.72 : 0.84);
+    const subImpact = ctx.createOscillator();
+    subImpact.type = 'triangle';
+    subImpact.frequency.setValueAtTime(128, tHit);
+    subImpact.frequency.exponentialRampToValueAtTime(34, tHit + 0.42);
+    const subGain = ctx.createGain();
+    subGain.gain.setValueAtTime(0.001, tHit);
+    subGain.gain.linearRampToValueAtTime(0.54, tHit + 0.025);
+    subGain.gain.exponentialRampToValueAtTime(0.001, tHit + 0.48);
+    subImpact.connect(subGain);
+    subGain.connect(masterGain);
+    subImpact.start(tHit);
+    subImpact.stop(tHit + 0.52);
+
+    // Rising dissonant dark-neural drone (0.85s -> 1.72s)
+    const tRise = now + (is1P ? 0.75 : 0.90);
+    const tPeak = now + (is1P ? 1.48 : 1.72);
+    const freqs = [92, 138.5, 185];
+    for (let i = 0; i < freqs.length; i++) {
+      const osc = ctx.createOscillator();
+      osc.type = i === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freqs[i], tRise);
+      osc.frequency.exponentialRampToValueAtTime(freqs[i] * (1.42 + i * 0.14), tPeak);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(320, tRise);
+      lp.frequency.exponentialRampToValueAtTime(2200, tPeak);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, tRise);
+      g.gain.linearRampToValueAtTime(0.11 / (i + 1), tPeak - 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, tPeak + 0.65);
+
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(masterGain);
+      osc.start(tRise);
+      osc.stop(tPeak + 0.70);
+    }
+
+    // 3. Crimson Eye Ignition Sting + Shockwave Bass Drop! (t = 1.72s / 1.48s in 1P)
+    const glintOsc = ctx.createOscillator();
+    glintOsc.type = 'sine';
+    glintOsc.frequency.setValueAtTime(1180, tPeak);
+    glintOsc.frequency.exponentialRampToValueAtTime(640, tPeak + 0.55);
+    const glintGain = ctx.createGain();
+    glintGain.gain.setValueAtTime(0.001, tPeak);
+    glintGain.gain.linearRampToValueAtTime(0.24, tPeak + 0.015);
+    glintGain.gain.exponentialRampToValueAtTime(0.001, tPeak + 0.62);
+    glintOsc.connect(glintGain);
+    glintGain.connect(masterGain);
+    glintOsc.start(tPeak);
+    glintOsc.stop(tPeak + 0.66);
+
+    const dropOsc = ctx.createOscillator();
+    dropOsc.type = 'sawtooth';
+    dropOsc.frequency.setValueAtTime(145, tPeak);
+    dropOsc.frequency.exponentialRampToValueAtTime(32, tPeak + 0.68);
+    const dropLp = ctx.createBiquadFilter();
+    dropLp.type = 'lowpass';
+    dropLp.frequency.setValueAtTime(1250, tPeak);
+    dropLp.frequency.exponentialRampToValueAtTime(120, tPeak + 0.68);
+    const dropGain = ctx.createGain();
+    dropGain.gain.setValueAtTime(0.001, tPeak);
+    dropGain.gain.linearRampToValueAtTime(0.46, tPeak + 0.02);
+    dropGain.gain.exponentialRampToValueAtTime(0.001, tPeak + 0.74);
+    dropOsc.connect(dropLp);
+    dropLp.connect(dropGain);
+    dropGain.connect(masterGain);
+    dropOsc.start(tPeak);
+    dropOsc.stop(tPeak + 0.78);
+  }
+
+  function playReleaseSequence() {
+    if (muted || !ensureContext() || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+
+    // Ethereal upward exorcism shimmer + mint harmonic chime
+    const notes = [392.0, 523.25, 659.25, 783.99];
+    for (let i = 0; i < notes.length; i++) {
+      const t0 = now + 0.14 + i * 0.09;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(notes[i], t0);
+      osc.frequency.exponentialRampToValueAtTime(notes[i] * 1.03, t0 + 0.45);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.11, t0 + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.58);
+    }
+
+    // Airy outward whoosh
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.setValueAtTime(340, now);
+    hp.frequency.exponentialRampToValueAtTime(1800, now + 0.65);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.20, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.78);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(masterGain);
+    src.start(now);
+    src.stop(now + 0.82);
+  }
+
   return {
     unlock,
     setMuted,
@@ -274,6 +413,8 @@ export function createSoundEngine() {
     playImpact,
     playDash,
     playPossessToggle,
+    playPossessionSequence,
+    playReleaseSequence,
     playEnemyTelegraph,
     playPlayerHit,
   };

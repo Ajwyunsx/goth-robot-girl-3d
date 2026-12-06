@@ -1,8 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#07060d" />
   <title>POSSESSION // Goth Robot Girl 3D Combat</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="style.css" />
@@ -28,11 +32,11 @@
   <!-- Top-Left Status HUD -->
   <header id="hud-top-left" class="hud-panel">
     <div class="status-row">
-      <button id="btn-possession" class="status-badge possessed" type="button" title="Toggle Possession Aura & Eyes [E]">
+      <button id="btn-possession" class="status-badge normal" type="button" title="播放附身 / 脱离动画 [E]">
         <span class="pulse-dot"></span>
-        <span id="possession-label">POSSESSED // CONTROLLED</span>
+        <span id="possession-label">NORMAL // FREE</span>
       </button>
-      <button id="btn-camera" class="mode-badge" type="button" title="Toggle 1P / 3P Camera [V]">
+      <button id="btn-camera" class="mode-badge" type="button" title="切换第一 / 第三人称视角 [V]">
         <span id="camera-label">3P ACTION</span>
       </button>
     </div>
@@ -47,11 +51,19 @@
     </div>
   </header>
 
-  <!-- Top-Right Combo Counter & KO Tally -->
+  <!-- Top-Right Quick Utility Tools, Combo Counter & KO Tally -->
   <aside id="hud-top-right" class="hud-panel">
-    <div class="ko-row">
-      <span class="ko-tag">MECH K.O.</span>
-      <span id="ko-count" class="ko-value">00</span>
+    <div class="top-right-row">
+      <div id="mobile-quick-tools" class="quick-tools" aria-label="快捷工具">
+        <button id="mq-face" class="q-btn" type="button">特写</button>
+        <button id="mq-respawn" class="q-btn" type="button">重生</button>
+        <button id="mq-mute" class="q-btn" type="button">音效</button>
+        <button id="mq-fullscreen" class="q-btn" type="button">全屏</button>
+      </div>
+      <div class="ko-row">
+        <span class="ko-tag">MECH K.O.</span>
+        <span id="ko-count" class="ko-value">00</span>
+      </div>
     </div>
     <div id="combo-box" class="combo-box idle">
       <div class="combo-main">
@@ -72,15 +84,83 @@
   <!-- Subtle Wave / Status Banner -->
   <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
 
-  <!-- Subtle Camera Lock Hint (fades after interaction) -->
-  <div id="lock-hint" class="lock-hint">Click arena to lock look &amp; punch &bull; Right-drag to orbit &bull; ESC to unlock</div>
+  <!-- Non-Blocking Intro Possession Prompt (unlocks mobile audio & plays full possession process animation!) -->
+  <div id="possess-intro-prompt" class="possess-intro hidden" role="region" aria-label="附身启动提示">
+    <button id="btn-start-possess" class="intro-possess-btn" type="button">
+      <span class="intro-pulse-ring" aria-hidden="true"></span>
+      <span class="intro-title">开始附身</span>
+      <span class="intro-sub">INITIATE POSSESSION</span>
+    </button>
+    <button id="btn-dismiss-intro" class="intro-skip-btn" type="button">自由观察 · Normal Mode</button>
+  </div>
 
-  <!-- Bottom-Center Compact Clickable Control Bar -->
+  <!-- Cinematic Letterbox & Neural Sync HUD (Active during Possession / Release Process Animation) -->
+  <div id="cinematic-overlay" class="cinematic-overlay hidden" aria-live="polite">
+    <div class="cinema-bar cinema-top">
+      <span class="cinema-rec-dot"></span>
+      <span id="cinema-top-tag" class="cinema-top-tag">NEURAL LINK // CHASSIS OVERRIDE</span>
+    </div>
+    <div class="cinema-bar cinema-bottom">
+      <div class="cinema-info">
+        <div class="cinema-labels">
+          <span id="cinema-label-cn" class="cinema-cn">灵体侵入中</span>
+          <span id="cinema-label-en" class="cinema-en">SOUL INTRUSION</span>
+          <span id="cinema-sync-pct" class="cinema-pct">00%</span>
+        </div>
+        <div class="cinema-progress-track">
+          <div id="cinema-progress-fill" class="cinema-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+      <button id="btn-skip-cinematic" class="cinema-skip-btn" type="button">跳过 SKIP</button>
+    </div>
+  </div>
+
+  <!-- Subtle Camera Lock / Touch Hint (fades after interaction) -->
+  <div id="lock-hint" class="lock-hint">Click arena to lock look &amp; punch &bull; Right-drag to orbit &bull; ESC to unlock</div>
+  <div id="touch-hint" class="touch-hint">左摇杆移动 &bull; 滑动屏幕转视角 &bull; 点击「附身」观看附身动画</div>
+
+  <!-- Dedicated Mobile Multi-Touch Controls (Virtual Joystick + Ergonomic Action Arc) -->
+  <div id="mobile-controls" class="mobile-controls" aria-label="移动端触控操作">
+    <div id="mobile-joystick-zone" class="joy-zone">
+      <div id="joy-base" class="joy-base">
+        <span class="joy-dir joy-up"></span>
+        <span class="joy-dir joy-down"></span>
+        <span class="joy-dir joy-left"></span>
+        <span class="joy-dir joy-right"></span>
+        <div id="joy-knob" class="joy-knob"></div>
+      </div>
+    </div>
+
+    <div id="mobile-action-pad" class="action-pad">
+      <button id="mbtn-possess" class="mbtn mbtn-possess is-normal" type="button" aria-label="附身或脱离">
+        <span class="mbtn-glow" aria-hidden="true"></span>
+        <span id="mbtn-possess-label" class="mbtn-main">附身</span>
+        <span class="mbtn-sub">POSSESS</span>
+      </button>
+
+      <button id="mbtn-hop" class="mbtn mbtn-hop" type="button" aria-label="跳跃">
+        <span class="mbtn-main">跳跃</span>
+      </button>
+
+      <button id="mbtn-dash" class="mbtn mbtn-dash" type="button" aria-label="冲刺闪避">
+        <span id="mbtn-dash-cd" class="mbtn-cd-fill" aria-hidden="true"></span>
+        <span class="mbtn-main">冲刺</span>
+        <span class="mbtn-sub">DASH</span>
+      </button>
+
+      <button id="mbtn-punch" class="mbtn mbtn-punch" type="button" aria-label="四段拳击连招">
+        <span class="mbtn-main">拳击</span>
+        <span id="mbtn-punch-sub" class="mbtn-sub">COMBO</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom-Center Compact Clickable Control Bar (Desktop) -->
   <nav id="hud-controls" class="control-bar" aria-label="Game Controls">
     <button class="ctrl-pill" data-action="move" type="button"><kbd>WASD</kbd><span>Move</span></button>
     <button class="ctrl-pill primary" data-action="punch" type="button"><kbd>LMB / J</kbd><span>Punch Combo</span></button>
     <button class="ctrl-pill" data-action="camera" type="button"><kbd>V</kbd><span>1P/3P View</span></button>
-    <button class="ctrl-pill active" data-action="possess" type="button"><kbd>E</kbd><span>Possession</span></button>
+    <button class="ctrl-pill" data-action="possess" type="button"><kbd>E</kbd><span>附身 / Possess</span></button>
     <button class="ctrl-pill" data-action="face" type="button"><kbd>C</kbd><span>Inspect Face</span></button>
     <button class="ctrl-pill" data-action="dash" type="button"><kbd>Shift</kbd><span>Dash</span></button>
     <button class="ctrl-pill" data-action="respawn" type="button"><kbd>R</kbd><span>Respawn</span></button>

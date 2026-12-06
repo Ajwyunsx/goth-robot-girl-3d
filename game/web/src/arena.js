@@ -404,17 +404,31 @@ export function createCombatArena() {
   let possessedBlend = 1.0;
 
   function update(dt, time, possessed) {
-    const targetP = possessed ? 1.0 : 0.0;
-    possessedBlend += (targetP - possessedBlend) * (1.0 - Math.exp(-dt * 4.5));
+    const targetP = typeof possessed === 'number'
+      ? THREE.MathUtils.clamp(possessed, 0, 1)
+      : (possessed ? 1.0 : 0.0);
+    possessedBlend += (targetP - possessedBlend) * (1.0 - Math.exp(-dt * 6.5));
     skyUniforms.uTime.value = time;
     skyUniforms.uPossessed.value = possessedBlend;
 
     // Pulse arena rune accents softly with possession state
     const pulse = 0.5 + 0.5 * Math.sin(time * 2.4);
     ringMat.opacity = (0.28 + pulse * 0.18) * (0.55 + 0.45 * possessedBlend);
-    ringMat.color.setHex(possessedBlend > 0.5 ? 0xff2845 : 0x7ee2ae);
-    runeMat.color.setHex(possessedBlend > 0.5 ? 0xff2c49 : 0x62d9a8);
-    lanternMat.color.setHex(possessedBlend > 0.5 ? 0xff4664 : 0x7ee2ae);
+    ringMat.color.setRGB(
+      THREE.MathUtils.lerp(0.49, 1.0, possessedBlend),
+      THREE.MathUtils.lerp(0.89, 0.16, possessedBlend),
+      THREE.MathUtils.lerp(0.68, 0.27, possessedBlend)
+    );
+    runeMat.color.setRGB(
+      THREE.MathUtils.lerp(0.38, 1.0, possessedBlend),
+      THREE.MathUtils.lerp(0.85, 0.17, possessedBlend),
+      THREE.MathUtils.lerp(0.66, 0.29, possessedBlend)
+    );
+    lanternMat.color.setRGB(
+      THREE.MathUtils.lerp(0.49, 1.0, possessedBlend),
+      THREE.MathUtils.lerp(0.89, 0.27, possessedBlend),
+      THREE.MathUtils.lerp(0.68, 0.39, possessedBlend)
+    );
 
     for (let i = 0; i < lanterns.length; i++) {
       const l = lanterns[i];
